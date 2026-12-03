@@ -5,7 +5,7 @@ Small recovery policies for local model harnesses. One ES module, zero dependenc
 Install the public package from the GitHub release tag below. It includes the exports documented on this page and requires no GitHub credentials.
 
 ```sh
-npm install @kakkoidev/ai-core@https://codeload.github.com/KakkoiDev/ai-core/tar.gz/refs/tags/v0.5.0
+npm install @kakkoidev/ai-core@https://codeload.github.com/KakkoiDev/ai-core/tar.gz/refs/tags/v0.5.1
 ```
 
 Import from `@kakkoidev/ai-core`. Use one watch per attempt (one action watch per task):
