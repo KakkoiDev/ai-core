@@ -6,6 +6,10 @@
       "why": "2026-11-24, agentic-v4: pi's bash tool has no default timeout; one command that never ended (DeepSeek fuzzing a calculator) used a task's whole 15 minutes. Every command stops after 120 s unless the model asks for more (600 s at most)."
     },
     {
+      "part": "keep-going", "kind": "extension",
+      "why": "2026-12-03: pi ended a task when a turn stopped at the output limit without acting; Inkling 2 Mini 3-bit lost agentic-v4 ics-recurrence (1/11) and agentic-v6 regex-engine (1/32) that way, ~28k output tokens of thinking then nothing. Such a turn is now followed by 'act on what you have' (3 times per task at most). Inkling also gets the overthink bench's two winning rules (2026-11-27..29, 3 tasks overthinking lost: base 2/3 and 24/34 hidden tests in two runs): a thinking budget, 3/3 and 34/34 in three runs (all 5 hard tasks 80% -> 98% of tests, agentic-v1 same score at 0.49x the tokens, home benches unchanged), and 'ship, then improve' (doubt is answered by running code), 3/3 and 34/34 in two runs."
+    },
+    {
       "part": "local-model-guard", "kind": "extension", "when": { "notProviders": ["deepseek"], "model": "gemma" },
       "why": "2026-11-14, agentic-v1: Gemma 4 26B solved 0/5 and 1/5 bare, with a 15-25 min hang every run (thinking-only turns, tool calls written as text); with the guard 3/5 in three runs, 4.6 min, no hang. Gemma 4 12B: 1/5 either way. Not on for Qwen 3.8 27B (4/5 either way, the guard took no action) or gpt-oss 20B (no gain)."
     }

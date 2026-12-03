@@ -82,9 +82,10 @@ test("pi providers and unknown models", () => {
 });
 
 test("harness profiles pick parts per model", () => {
-  assert.deepEqual(harnessFor("ollama/gemma4:26b-mlx").map((x) => x.part), ["command-timeout", "local-model-guard"]);
-  assert.deepEqual(harnessFor("ollama/qwen3.8:27b").map((x) => x.part), ["command-timeout"]);
-  assert.deepEqual(harnessFor("deepseek/flash").map((x) => x.part), ["command-timeout"]);
+  assert.deepEqual(harnessFor("ollama/gemma4:26b-mlx").map((x) => x.part), ["command-timeout", "keep-going", "local-model-guard"]);
+  assert.deepEqual(harnessFor("ollama/qwen3.8:27b").map((x) => x.part), ["command-timeout", "keep-going"]);
+  assert.deepEqual(harnessFor("ollama/inkling-2-mini:26b-a5b-iq3").map((x) => x.part), ["command-timeout", "keep-going"]);
+  assert.deepEqual(harnessFor("deepseek/flash").map((x) => x.part), ["command-timeout", "keep-going"]);
   assert.equal(commandTimeout(undefined), 120);
   assert.equal(commandTimeout(9999), 600);
   assert.equal(commandTimeout(30), 30);
