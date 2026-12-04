@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deepseekPeak, nextOffPeak, deepseekCost, deepseekRequest, createReasoningStore, createDeepSeekProxy } from "../deepseek.mjs";
 import { macSandboxProfile, holdsHome } from "../sandbox.mjs";
-import { piProviders, unknownModel } from "../providers.mjs";
+import { piProviders, unknownModel, resolveModel, piOllamaModel } from "../providers.mjs";
 import { harnessFor, commandTimeout } from "../harness.mjs";
 
 test("peak hours: 01-04 and 06-10 UTC on weekdays only", () => {
@@ -89,4 +89,23 @@ test("harness profiles pick parts per model", () => {
   assert.equal(commandTimeout(undefined), 120);
   assert.equal(commandTimeout(9999), 600);
   assert.equal(commandTimeout(30), 30);
+});
+
+test("Ollama models tell pi they think and read images, so --thinking and pictures reach them", () => {
+  assert.deepEqual(piOllamaModel("inkling-2-mini:26b-a5b-nvfp4", { contextWindow: 131072, reasoning: true, images: true }),
+    { id: "inkling-2-mini:26b-a5b-nvfp4", contextWindow: 131072, reasoning: true, input: ["text", "image"] });
+  assert.deepEqual(piOllamaModel("plain"), { id: "plain" });
+  const p = piProviders({ ollama: ["a", "b"], info: { a: { reasoning: true, contextWindow: 65536 } }, contexts: { a: 131072 } });
+  assert.deepEqual(p.ollama.models, [{ id: "a", contextWindow: 131072, reasoning: true }, { id: "b" }]);
+});
+
+test("short model names: provider/id, an id, or a part only one model has", () => {
+  const p = piProviders({ ollama: ["inkling-2-mini:26b-a5b-nvfp4", "inkling-2-mini:26b-a5b-iq3", "gemma4:e4b-mlx", "hf.co/x/Inkling-GGUF:IQ3_S"] });
+  assert.deepEqual(resolveModel("ollama/gemma4:e4b-mlx", p), { model: "ollama/gemma4:e4b-mlx" });
+  assert.deepEqual(resolveModel("inkling-2-mini:26b-a5b-iq3", p), { model: "ollama/inkling-2-mini:26b-a5b-iq3" });
+  assert.deepEqual(resolveModel("NVFP4", p), { model: "ollama/inkling-2-mini:26b-a5b-nvfp4" });
+  assert.deepEqual(resolveModel("flash", p), { model: "deepseek/flash" });   // its own id, though flash-max etc. contain it too
+  assert.deepEqual(resolveModel("iq3", p), { model: "ollama/inkling-2-mini:26b-a5b-iq3" });   // a whole part beats IQ3_S
+  assert.match(resolveModel("inkling", p).error, /could be .*nvfp4.*iq3/);
+  assert.match(resolveModel("llama", p).error, /no model matches/);
 });

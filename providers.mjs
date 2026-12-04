@@ -26,16 +26,57 @@ export async function ollamaContext(name, url = "http://127.0.0.1:11434", ggufCa
 }
 
 /**
+ * What pi needs to know of an Ollama model, from Ollama itself: its real window (ollamaContext), whether it can think
+ * and whether it reads images. 2026-12-04: without `reasoning` pi treats a model as one that cannot think and allows
+ * only thinking "off" (agentbox ran Inkling 2 Mini without thinking, while the benches, which set it, ran it at high);
+ * without "image" in `input` pi never sends it a picture. null when Ollama does not answer.
+ */
+export async function ollamaModelInfo(name, url = "http://127.0.0.1:11434", ggufCap = 32768) {
+  try {
+    const r = await fetch(url + "/api/show", { method: "POST", body: JSON.stringify({ model: name }), signal: AbortSignal.timeout(10000) });
+    const j = await r.json();
+    const caps = j.capabilities ?? [];
+    return { contextWindow: await ollamaContext(name, url, ggufCap), reasoning: caps.includes("thinking"), images: caps.includes("vision") };
+  } catch { return null; }
+}
+
+/** One pi models.json entry for an Ollama model, from ollamaModelInfo's answer (or just the id). */
+export function piOllamaModel(id, { contextWindow, reasoning, images } = {}) {
+  return { id, ...(contextWindow ? { contextWindow } : {}), ...(reasoning ? { reasoning: true } : {}), ...(images ? { input: ["text", "image"] } : {}) };
+}
+
+/**
+ * The model a short name means, among a pi config's providers: "provider/id" as is, an id without its provider, or a
+ * part of one when only one model has it ("nvfp4", "iq3", "flash"). { model } or { error } with the candidates.
+ */
+export function resolveModel(name, providers) {
+  const all = Object.entries(providers ?? {}).flatMap(([p, v]) => (v.models ?? []).map((m) => `${p}/${m.id}`));
+  const q = String(name ?? "").trim();
+  if (!q) return { error: "no model given" };
+  if (all.includes(q)) return { model: q };
+  const exactId = all.filter((m) => m.slice(m.indexOf("/") + 1) === q);
+  if (exactId.length === 1) return { model: exactId[0] };
+  const low = q.toLowerCase();
+  const parts = all.filter((m) => m.slice(m.indexOf("/") + 1).toLowerCase().includes(low));   // the id, not "ollama/"
+  if (parts.length === 1) return { model: parts[0] };
+  // a whole part of the name beats a piece of one: "iq3" is inkling-2-mini:26b-a5b-iq3, not ...GGUF:IQ3_S
+  const whole = parts.filter((m) => m.slice(m.indexOf("/") + 1).toLowerCase().split(/[:/.-]/).includes(low));
+  if (whole.length === 1) return { model: whole[0] };
+  if (parts.length > 1) return { error: `"${q}" could be ${parts.join(", ")}: give more of the name` };
+  return { error: `no model matches "${q}"; the models: ${all.join(", ")}` };
+}
+
+/**
  * pi models.json providers. DeepSeek through a loopback proxy (deepseek.mjs): model "flash" follows pi's --thinking
  * (off, high, max: thinkingFormat "deepseek" and a level map, else pi treats it as a non-reasoning model and only
  * allows "off"); flash-max/high/off fix the effort in the proxy.
  */
-export function piProviders({ ollamaUrl = "http://127.0.0.1:11434", ollama = [], contexts = {}, deepseekPort = 8096 } = {}) {
+export function piProviders({ ollamaUrl = "http://127.0.0.1:11434", ollama = [], contexts = {}, info = {}, deepseekPort = 8096 } = {}) {
   return {
     ollama: {
       api: "openai-completions", apiKey: "ollama", baseUrl: ollamaUrl + "/v1",
       compat: { supportsStore: false, supportsStrictMode: false },
-      models: ollama.map((id) => (contexts[id] ? { id, contextWindow: contexts[id] } : { id })),
+      models: ollama.map((id) => piOllamaModel(id, { ...(info[id] ?? {}), ...(contexts[id] ? { contextWindow: contexts[id] } : {}) })),
     },
     deepseek: {
       api: "openai-completions", apiKey: "proxy", baseUrl: `http://127.0.0.1:${deepseekPort}/v1`,

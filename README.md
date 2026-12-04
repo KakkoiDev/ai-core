@@ -5,7 +5,7 @@ Small recovery policies for local model harnesses. One ES module, zero dependenc
 Install the public package from the GitHub release tag below. It includes the exports documented on this page and requires no GitHub credentials.
 
 ```sh
-npm install @kakkoidev/ai-core@https://codeload.github.com/KakkoiDev/ai-core/tar.gz/refs/tags/v0.5.1
+npm install @kakkoidev/ai-core@https://codeload.github.com/KakkoiDev/ai-core/tar.gz/refs/tags/v0.5.2
 ```
 
 Import from `@kakkoidev/ai-core`. Use one watch per attempt (one action watch per task):
@@ -27,7 +27,8 @@ What benching agents taught, for any harness to reuse (agentbox runs on it; agen
   `createDeepSeekProxy()`: a loopback server that keeps the API key, logs every request's cost and stops at a cap.
 - `@kakkoidev/ai-core/sandbox`: `macSandboxProfile()`, a sandbox-exec profile for an agent on one folder: home folder
   closed except what is listed, secrets always closed, a private temp folder, network only to the model's port.
-- `@kakkoidev/ai-core/providers`: `ollamaModels()`, `ollamaContext()` (the context a model really gets), `piProviders()`
+- `@kakkoidev/ai-core/providers`: `ollamaModels()`, `ollamaContext()` (the context a model really gets), `ollamaModelInfo()`
+  (window, thinking, pictures: pi only lets a model think when told it can), `resolveModel()` (short names), `piProviders()`
   (pi models.json entries, DeepSeek's thinking levels included) and `unknownModel()` (pi silently swaps unknown ids).
 - `@kakkoidev/ai-core/harness`: `harnessFor(model)`, the parts a model should get with the bench result behind each
   (`harness-profiles.json`), and `commandTimeout()`.
